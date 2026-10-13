@@ -1194,8 +1194,7 @@ const SoulPlayer = forwardRef((props, ref) => {
       sheetHeight,
       onClose: dismissSettings,
     };
-    // Always host settings in a sibling Modal — SPSheet is another Modal and often
-    // mounts empty / untappable on Android (especially after lock Modal).
+    // Android uses a sibling host; iOS fullscreen presents from its own modal controller.
     closeSettingsSheet();
     setSettingsSession(session);
   };
@@ -1995,6 +1994,7 @@ const SoulPlayer = forwardRef((props, ref) => {
       animationType="none"
       statusBarTranslucent
       presentationStyle="overFullScreen"
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={unlockControls}
     >
       <View style={styles.lockModalRoot} collapsable={false}>
@@ -2026,6 +2026,7 @@ const SoulPlayer = forwardRef((props, ref) => {
       statusBarTranslucent
       navigationBarTranslucent={platform === 'android' ? true : undefined}
       presentationStyle="overFullScreen"
+      supportedOrientations={['portrait', 'landscape']}
       onRequestClose={() => {}}
     >
       <PlayerSafeAreaProvider>
@@ -2098,10 +2099,13 @@ const SoulPlayer = forwardRef((props, ref) => {
     </Modal>
   ) : null;
 
+  const parentSettingsInFullscreen =
+    platform === 'ios' && fullscreenMode === 'immersive' && isFullscreen;
+
   const overlayModals = (
     <>
       {adOverlayModal}
-      {settingsOverlayModal}
+      {!parentSettingsInFullscreen && settingsOverlayModal}
       {lockOverlayModal}
     </>
   );
@@ -2112,8 +2116,8 @@ const SoulPlayer = forwardRef((props, ref) => {
         <Modal
           visible
           animationType="fade"
-          // Landscape-only: with Info.plist + AppDelegate mask, forces rotate on enter FS.
-          supportedOrientations={['landscape']}
+          // The host locks landscape; native fade dismissal must also allow its portrait restore.
+          supportedOrientations={['portrait', 'landscape']}
           statusBarTranslucent
           navigationBarTranslucent={platform === 'android' ? true : undefined}
           onShow={forceChromeVisible}
@@ -2123,6 +2127,7 @@ const SoulPlayer = forwardRef((props, ref) => {
           <PlayerSafeAreaProvider style={styles.immersiveRoot}>
             <View style={styles.immersiveRoot} collapsable={false}>
               {playerBody}
+              {parentSettingsInFullscreen && settingsOverlayModal}
             </View>
           </PlayerSafeAreaProvider>
         </Modal>

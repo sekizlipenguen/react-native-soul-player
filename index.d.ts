@@ -31,6 +31,9 @@ declare module '@sekizlipenguen/react-native-soul-player' {
     qualitiesLoading?: string;
     qualitiesEmpty?: string;
     audio?: string;
+    originalAudio?: string;
+    audioTrack?: string;
+    subtitleTrack?: string;
     subtitles?: string;
     off?: string;
     systemCaptions?: string;

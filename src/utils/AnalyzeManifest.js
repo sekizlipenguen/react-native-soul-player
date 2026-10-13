@@ -63,10 +63,12 @@ const parseHLSStreams = (lines, baseUrl) => {
 const parseHLSMetadata = (metadata, baseUrl) => {
   return metadata.map((line) => {
     const attributes = {};
-    line.match(/([A-Z\-]+)="(.*?)"/g)?.forEach((attr) => {
-      const [key, value] = attr.split('=');
-      attributes[key] = value.replace(/"/g, '');
-    });
+    // DEFAULT / TYPE are unquoted; names and signed URI values may contain commas or '='.
+    const pattern = /([A-Z0-9-]+)=(?:"([^"]*)"|([^,]*))/g;
+    let match;
+    while ((match = pattern.exec(line)) !== null) {
+      attributes[match[1]] = match[2] !== undefined ? match[2] : match[3].trim();
+    }
 
     if (attributes.URI) {
       attributes.URI = new URL(attributes.URI, baseUrl).href;

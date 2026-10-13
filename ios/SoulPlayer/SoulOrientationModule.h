@@ -1,4 +1,5 @@
 #import <React/RCTBridgeModule.h>
+#import <React/RCTInvalidating.h>
 #import <UIKit/UIKit.h>
 
 /**
@@ -9,6 +10,6 @@
  */
 UIInterfaceOrientationMask SoulPlayerGetOrientationMask(void);
 
-@interface SoulOrientationModule : NSObject <RCTBridgeModule>
+@interface SoulOrientationModule : NSObject <RCTBridgeModule, RCTInvalidating>
 + (UIInterfaceOrientationMask)currentOrientationMask;
 @end

@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {analyzeManifest} from '../utils/AnalyzeManifest';
+import {buildAudioList, buildTextList} from '../utils/TrackLabels';
 
 const SHEET_BG = '#171717';
 
@@ -239,14 +240,15 @@ const SettingsMenu = ({
         });
         setQualities(Array.from(byHeight.values()).sort((a, b) => a.height - b.height));
         setManifestAudio(
-          result.metadata.map((audio, index) => ({
+          result.metadata.filter((audio) => audio.TYPE === 'AUDIO').map((audio, index) => ({
             id: `a-${audio['GROUP-ID'] || index}-${index}`,
-            title: audio.NAME || audio.LANGUAGE || audio['GROUP-ID'] || `Audio ${index + 1}`,
+            title: audio.NAME,
             language: audio.LANGUAGE,
             type: 'language',
             value: audio.LANGUAGE || audio.NAME || index,
             groupId: audio['GROUP-ID'],
             uri: audio.URI,
+            isDefault: audio.DEFAULT === 'YES',
           })),
         );
         setDraftQualityId((prev) => prev || 'recommended');
@@ -267,29 +269,14 @@ const SettingsMenu = ({
     };
   }, [videoUrl, showQuality]);
 
-  const audioList = useMemo(() => {
-    if (audioTracks?.length) {
-      return audioTracks.map((track, index) => ({
-        id: `at-${track.index ?? index}`,
-        title: track.title || track.language || `Audio ${index + 1}`,
-        type: 'index',
-        value: track.index ?? index,
-        raw: track,
-      }));
-    }
-    return manifestAudio;
-  }, [audioTracks, manifestAudio]);
+  const audioList = useMemo(
+    () => buildAudioList(audioTracks || [], manifestAudio, labels),
+    [audioTracks, manifestAudio, labels],
+  );
 
   const textList = useMemo(
-    () =>
-      (textTracks || []).map((track, index) => ({
-        id: `tt-${track.index ?? index}`,
-        title: track.title || track.language || `CC ${index + 1}`,
-        type: track.language ? 'language' : 'index',
-        value: track.language || track.index || index,
-        raw: track,
-      })),
-    [textTracks],
+    () => buildTextList(textTracks || [], labels),
+    [textTracks, labels],
   );
 
   useEffect(() => {
@@ -731,6 +718,10 @@ const SettingsMenu = ({
         contentContainerStyle={styles.bodyContent}
         ListFooterComponent={<View style={{height: 28}} />}
         showsVerticalScrollIndicator
+        indicatorStyle="white"
+        scrollIndicatorInsets={{top: 0, right: 2, bottom: 0, left: 0}}
+        automaticallyAdjustsScrollIndicatorInsets={false}
+        contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="always"
         bounces
         nestedScrollEnabled
@@ -799,7 +790,6 @@ export const closeSettingsSheet = () => {
 const styles = StyleSheet.create({
   root: {
     backgroundColor: SHEET_BG,
-    paddingHorizontal: 16,
     paddingTop: 4,
     paddingBottom: 12,
     width: '100%',
@@ -813,6 +803,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   sheetHeader: {
+    marginHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -835,6 +826,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   bodyContent: {
+    // The viewport reaches the sheet edge; controls stop before the indicator gutter.
+    paddingHorizontal: 16,
     // Keep last section (subtitle style) clear of sticky Done button.
     paddingBottom: 48,
   },
@@ -870,7 +863,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  stepText: {color: '#fff', fontSize: 20, fontWeight: '600'},
+  stepText: {color: '#fff', fontSize: 20, lineHeight: 24, fontWeight: '600', includeFontPadding: false},
   scrollMenuContainer: {
     paddingLeft: 0,
     paddingRight: 0,
@@ -898,6 +891,7 @@ const styles = StyleSheet.create({
   chipText: {
     color: '#e4e4e7',
     fontSize: 13,
+    lineHeight: 18,
     fontWeight: '600',
     includeFontPadding: false,
   },
@@ -907,6 +901,7 @@ const styles = StyleSheet.create({
   },
   hint: {color: '#71717a', fontSize: 13, lineHeight: 18},
   doneButton: {
+    marginHorizontal: 16,
     marginTop: 8,
     borderRadius: 12,
     paddingVertical: 14,

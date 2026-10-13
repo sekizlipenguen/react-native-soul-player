@@ -207,6 +207,14 @@ See the example app: [`example/ios/SoulPlayerExample/AppDelegate.swift`](./examp
 | `live` / `goToLive` / `next` / `previous` | Live & playlist |
 | `debugOverlay` / `drmStatus` / `offlineBadge` | Dev / status chips |
 
+### Settings track labels
+
+Settings keep a separate gutter for the vertical scroll indicator so it does not cover chips or speed controls. Track names use readable titles / HLS `NAME`, then known language endonyms (for example, `tur` → `Türkçe`). Technical filenames and automatic `CC1` names are hidden. Unnamed audio uses localized `originalAudio` for one track, or `audioTrack` (`{number}`) for multiple tracks; unnamed subtitles use `subtitleTrack` (`{number}`). All locale packs include these labels and host `labels` overrides can customize them. Display names do not change native track indices or selection values. Supply accurate language / title metadata to identify tracks; an unnamed track is never assumed to be Turkish.
+
+If a manifest declares different languages for the exact same audio URI and group, display labels use its single explicit `DEFAULT=YES` rendition. Without one unambiguous default, localized unnamed-track labels are used. Different audio URIs keep their own names and languages. This resolves conflicting transport metadata; it does not detect the spoken language or alter track selection.
+
+A single unnamed audio track uses localized `originalAudio`, including native titles generated from a language name such as `English`. A real manifest `NAME` or an explicit human track name is preserved. This avoids presenting a default transport language as proof of the spoken language when there is no alternate audio to choose.
+
 ### Callbacks
 
 | Callback | When |
