@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Dimensions,
+  I18nManager,
   Modal,
   NativeModules,
   PanResponder,
@@ -35,17 +36,17 @@ import {
 } from '../ads/AdController';
 import {fetchVast} from '../ads/Vast';
 import {Icon} from '../utils/Helper';
+import {
+  resolveSettingsSheetLayout,
+  subscribeToWindowAspectChanges,
+} from '../utils/playerLayout';
 import {PlayerSafeAreaProvider, usePlayerSafeArea} from '../utils/safeArea';
 import AdOverlay from './AdOverlay';
 import ChromeVignette from './ChromeVignette';
 import EndScreen from './EndScreen';
 import LiveBadge from './LiveBadge';
 import ProgressBar from './ProgressBar';
-import SettingsMenu, {
-  closeSettingsSheet,
-  openSettingsSheet,
-  resolveSheetHeight,
-} from './SettingsMenu';
+import SettingsMenu, {closeSettingsSheet} from './SettingsMenu';
 import TopBar from './TopBar';
 
 let ActionToast = null;
@@ -394,8 +395,8 @@ const SoulPlayer = forwardRef((props, ref) => {
     if (!enterFullscreenOnRotate && !exitFullscreenOnPortrait) {
       return undefined;
     }
-    const onChange = ({window}) => {
-      const landscape = window.width > window.height;
+    const sub = subscribeToWindowAspectChanges(Dimensions, (aspect) => {
+      const landscape = aspect === 'landscape';
       if (landscape && enterFullscreenOnRotate) {
         setFullscreenState(true);
         return;
@@ -410,8 +411,7 @@ const SoulPlayer = forwardRef((props, ref) => {
       ) {
         setFullscreenState(false);
       }
-    };
-    const sub = Dimensions.addEventListener('change', onChange);
+    });
     return () => sub?.remove?.();
   }, [
     enterFullscreenOnRotate,
@@ -1161,7 +1161,6 @@ const SoulPlayer = forwardRef((props, ref) => {
     }
     ActionToast?.hide?.();
     onSettingsOpen && onSettingsOpen();
-    const sheetHeight = resolveSheetHeight();
     const session = {
       playbackRate,
       onSpeedChange: setPlaybackRate,
@@ -1191,7 +1190,6 @@ const SoulPlayer = forwardRef((props, ref) => {
       showResizeMode: true,
       resizeMode,
       onResizeModeChange: setResizeMode,
-      sheetHeight,
       onClose: dismissSettings,
     };
     // Android uses a sibling host; iOS fullscreen presents from its own modal controller.
@@ -2077,25 +2075,9 @@ const SoulPlayer = forwardRef((props, ref) => {
       supportedOrientations={['landscape', 'portrait']}
       onRequestClose={dismissSettings}
     >
-      <View style={styles.settingsModalRoot} collapsable={false} testID="soul-settings-host">
-        <TouchableOpacity
-          testID="soul-settings-mask"
-          accessibilityLabel={labels.close || 'Close'}
-          activeOpacity={1}
-          onPress={dismissSettings}
-          style={styles.settingsModalMask}
-        />
-        <View
-          style={[
-            styles.settingsModalSheet,
-            {height: settingsSession.sheetHeight || resolveSheetHeight()},
-          ]}
-          collapsable={false}
-          testID="soul-settings-modal"
-        >
-          <SettingsMenu {...settingsSession} />
-        </View>
-      </View>
+      <PlayerSafeAreaProvider>
+        <SettingsModalContent session={settingsSession} />
+      </PlayerSafeAreaProvider>
     </Modal>
   ) : null;
 
@@ -2145,6 +2127,46 @@ const SoulPlayer = forwardRef((props, ref) => {
 });
 
 SoulPlayer.displayName = 'SoulPlayer';
+
+function SettingsModalContent({session}) {
+  const insets = usePlayerSafeArea();
+  const [size, setSize] = useState(null);
+
+  return (
+    <View
+      style={styles.settingsModalRoot}
+      collapsable={false}
+      testID="soul-settings-host"
+      onLayout={(event) => {
+        const {width, height} = event.nativeEvent.layout;
+        if (width > 0 && height > 0) {
+          setSize((previous) =>
+            previous?.width === width && previous.height === height ? previous : {width, height},
+          );
+        }
+      }}
+    >
+      <TouchableOpacity
+        testID="soul-settings-mask"
+        accessibilityLabel={session.labels.close || 'Close'}
+        activeOpacity={1}
+        onPress={session.onClose}
+        style={styles.settingsModalMask}
+      />
+      {size && (
+        <View
+          style={[
+            styles.settingsModalSheet,
+            resolveSettingsSheetLayout(size, insets, I18nManager.isRTL),
+          ]}
+          collapsable={false}
+        >
+          <SettingsMenu {...session} />
+        </View>
+      )}
+    </View>
+  );
+}
 
 /** Reads insets under the nearest SafeAreaProvider (immersive Modal remounts one). */
 function SafeTopChrome({fadeAnim, showControls, rtl, children}) {

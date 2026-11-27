@@ -112,8 +112,8 @@ android:resizeableActivity="true"
 | `labels` | `Partial<SoulPlayerLabels>` | String overrides |
 | `locale` | `string` \| `'auto'` | i18n pack (`auto` = device) |
 | `fullscreenMode` | `'immersive'` \| `'layout'` | Modal FS vs host layout |
-| `enterFullscreenOnRotate` | `boolean` | Landscape → fullscreen |
-| `exitFullscreenOnPortrait` | `boolean` | Portrait → exit FS |
+| `enterFullscreenOnRotate` | `boolean` | Window aspect changes to landscape → fullscreen |
+| `exitFullscreenOnPortrait` | `boolean` | Window aspect changes to portrait → exit fullscreen when orientation is unlocked |
 | `textTracks` | `ExternalTextTrack[]` | Extra VTT / captions |
 | `ads` | `SoulPlayerAds` | Opt-in ad breaks |
 | `chapters` | `Chapter[]` | Markers on progress bar |
@@ -156,6 +156,10 @@ android:resizeableActivity="true"
 | Programmatic chrome | `ref.showChrome()` / `ref.hideChrome()` |
 
 ### Host setup (required for fullscreen rotate)
+
+The automatic rotation options follow changes in the app window's aspect ratio. In a
+resizable window, resizing across portrait and landscape proportions can also trigger
+them. Set both options to `false` to keep fullscreen under manual control.
 
 Immersive fullscreen calls native `lockToLandscape` / `lockToPortrait`. The **host app** must allow landscape and return Soul Player’s orientation mask.
 

@@ -9,20 +9,10 @@ import {
 } from 'react-native';
 import Slider from '@react-native-community/slider';
 import {analyzeManifest} from '../utils/AnalyzeManifest';
+import {resolveSheetHeight} from '../utils/playerLayout';
 import {buildAudioList, buildTextList} from '../utils/TrackLabels';
 
 const SHEET_BG = '#171717';
-
-/** Recompute on each open — portrait module-load height breaks landscape fullscreen. */
-export const resolveSheetHeight = () => {
-  const {height, width} = Dimensions.get('window');
-  const shortSide = Math.min(height, width);
-  const tallSide = Math.max(height, width);
-  // Landscape (fullscreen): keep sheet under ~82% of the short side so it fits.
-  const landscape = width > height;
-  const base = landscape ? shortSide : tallSide;
-  return Math.min(landscape ? 420 : 560, Math.round(base * (landscape ? 0.88 : 0.78)));
-};
 
 const formatSpeed = (speed) =>
   Number.isInteger(speed) ? `${speed}` : parseFloat(speed.toFixed(2)).toString();
@@ -171,9 +161,8 @@ const SettingsMenu = ({
   onResizeModeChange,
   showResizeMode = false,
   onClose,
-  sheetHeight: sheetHeightProp,
+  sheetHeight,
 }) => {
-  const sheetHeight = sheetHeightProp || resolveSheetHeight();
   const [draftSpeed, setDraftSpeed] = useState(playbackRate);
   const [qualities, setQualities] = useState([]);
   const [manifestAudio, setManifestAudio] = useState([]);
@@ -694,11 +683,9 @@ const SettingsMenu = ({
 
   return (
     <GestureHandlerRootView
-      style={[styles.root, {height: sheetHeight}]}
+      style={[styles.root, sheetHeight ? {height: sheetHeight} : styles.fillSheet]}
       testID="soul-settings-modal"
-      onLayout={() => {
-        SPSheet?.reportContentHeight?.(sheetHeight);
-      }}
+      onLayout={sheetHeight ? () => SPSheet?.reportContentHeight?.(sheetHeight) : undefined}
     >
       <View style={styles.handle} />
       <View style={styles.sheetHeader}>
@@ -746,7 +733,7 @@ export const openSettingsSheet = (props) => {
     );
     return false;
   }
-  const sheetHeight = props?.sheetHeight || resolveSheetHeight();
+  const sheetHeight = props?.sheetHeight || resolveSheetHeight(Dimensions.get('window'));
   SPSheet.show({
     autoHeight: false,
     height: sheetHeight,
@@ -778,7 +765,7 @@ export const openSettingsSheet = (props) => {
         overflow: 'hidden',
       },
     },
-    component: () => <SettingsMenu {...props} />,
+    component: () => <SettingsMenu {...props} sheetHeight={sheetHeight} />,
   });
   return true;
 };
@@ -794,6 +781,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     width: '100%',
   },
+  fillSheet: {flex: 1},
   handle: {
     alignSelf: 'center',
     width: 40,
